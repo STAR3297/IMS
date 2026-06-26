@@ -1,0 +1,7 @@
+node_modules/
+server/inventory.db
+server/inventory.db-wal
+server/inventory.db-shm
+client/dist/
+.env
+*.log
