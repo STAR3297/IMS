@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: ims-backend
+    env: node
+    buildCommand: npm install
+    startCommand: node server/index.js
+    envVars:
+      - key: PORT
+        value: 3001
+      - key: NODE_ENV
+        value: production
+    disk:
+      name: data
+      mountPath: /opt/render/project/server
+      sizeGB: 1

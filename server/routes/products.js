@@ -1,5 +1,6 @@
 const express = require('express');
 const db = require('../db');
+const ExcelJS = require('exceljs');
 
 const router = express.Router();
 
@@ -312,6 +313,95 @@ router.delete('/:id', (req, res) => {
       });
     }
     throw err;
+  }
+});
+
+router.get('/export/excel', async (req, res) => {
+  try {
+    const { search, low_stock, size, color, category_id } = req.query;
+    let sql = productSelect + ' WHERE 1=1';
+    const params = [];
+
+    if (search) {
+      sql += ' AND (p.name LIKE ? OR p.barcode LIKE ? OR p.sku LIKE ? OR p.brand LIKE ?)';
+      const term = `%${search}%`;
+      params.push(term, term, term, term);
+    }
+    if (low_stock === 'true') {
+      sql += ' AND p.quantity <= p.min_stock';
+    }
+    if (size) {
+      sql += ' AND p.size = ?';
+      params.push(size);
+    }
+    if (color) {
+      sql += ' AND p.color = ?';
+      params.push(color);
+    }
+    if (category_id) {
+      sql += ' AND p.category_id = ?';
+      params.push(category_id);
+    }
+
+    sql += ' ORDER BY p.name, p.size, p.color';
+    const products = db.prepare(sql).all(...params);
+
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Products');
+
+    worksheet.columns = [
+      { header: 'ID', key: 'id', width: 10 },
+      { header: 'Name', key: 'name', width: 30 },
+      { header: 'SKU', key: 'sku', width: 15 },
+      { header: 'Barcode', key: 'barcode', width: 15 },
+      { header: 'Brand', key: 'brand', width: 15 },
+      { header: 'Size', key: 'size', width: 10 },
+      { header: 'Color', key: 'color', width: 10 },
+      { header: 'Category', key: 'category_name', width: 15 },
+      { header: 'Quantity', key: 'quantity', width: 10 },
+      { header: 'Min Stock', key: 'min_stock', width: 10 },
+      { header: 'Cost Price', key: 'cost_price', width: 12 },
+      { header: 'Sell Price', key: 'sell_price', width: 12 },
+      { header: 'Description', key: 'description', width: 30 },
+      { header: 'Created At', key: 'created_at', width: 20 },
+      { header: 'Updated At', key: 'updated_at', width: 20 },
+    ];
+
+    worksheet.getRow(1).font = { bold: true };
+    worksheet.getRow(1).fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FFE0E0E0' },
+    };
+
+    products.forEach(product => {
+      worksheet.addRow({
+        id: product.id,
+        name: product.name,
+        sku: product.sku,
+        barcode: product.barcode,
+        brand: product.brand,
+        size: product.size,
+        color: product.color,
+        category_name: product.category_name || '',
+        quantity: product.quantity,
+        min_stock: product.min_stock,
+        cost_price: product.cost_price,
+        sell_price: product.sell_price,
+        description: product.description,
+        created_at: product.created_at,
+        updated_at: product.updated_at,
+      });
+    });
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename=products.xlsx');
+
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (err) {
+    console.error('Export error:', err);
+    res.status(500).json({ error: 'Failed to export products' });
   }
 });
 

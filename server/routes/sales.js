@@ -1,5 +1,6 @@
 const express = require('express');
 const db = require('../db');
+const ExcelJS = require('exceljs');
 
 const router = express.Router();
 
@@ -295,6 +296,88 @@ router.post('/', (req, res) => {
   });
 
   res.status(201).json(transaction());
+});
+
+router.get('/export/excel', async (req, res) => {
+  try {
+    const { from, to, limit = 1000 } = req.query;
+    let sql = `
+      SELECT s.*, p.name as product_name, p.size, p.color, p.brand
+      FROM sales s
+      JOIN products p ON s.product_id = p.id
+      WHERE 1=1
+    `;
+    const params = [];
+
+    if (from) {
+      sql += ' AND date(s.sold_at) >= date(?)';
+      params.push(from);
+    }
+    if (to) {
+      sql += ' AND date(s.sold_at) <= date(?)';
+      params.push(to);
+    }
+
+    sql += ' ORDER BY s.sold_at DESC LIMIT ?';
+    params.push(Number(limit));
+
+    const sales = db.prepare(sql).all(...params);
+
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet('Sales');
+
+    worksheet.columns = [
+      { header: 'ID', key: 'id', width: 10 },
+      { header: 'Product Name', key: 'product_name', width: 30 },
+      { header: 'Barcode', key: 'barcode', width: 15 },
+      { header: 'Brand', key: 'brand', width: 15 },
+      { header: 'Size', key: 'size', width: 10 },
+      { header: 'Color', key: 'color', width: 10 },
+      { header: 'Quantity', key: 'quantity', width: 10 },
+      { header: 'Unit Cost', key: 'unit_cost', width: 12 },
+      { header: 'Unit Sell', key: 'unit_sell', width: 12 },
+      { header: 'List Price', key: 'list_price', width: 12 },
+      { header: 'Discount', key: 'discount', width: 12 },
+      { header: 'Profit', key: 'profit', width: 12 },
+      { header: 'Note', key: 'note', width: 30 },
+      { header: 'Sold At', key: 'sold_at', width: 20 },
+    ];
+
+    worksheet.getRow(1).font = { bold: true };
+    worksheet.getRow(1).fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FFE0E0E0' },
+    };
+
+    sales.forEach(sale => {
+      worksheet.addRow({
+        id: sale.id,
+        product_name: sale.product_name,
+        barcode: sale.barcode,
+        brand: sale.brand,
+        size: sale.size,
+        color: sale.color,
+        quantity: sale.quantity,
+        unit_cost: sale.unit_cost,
+        unit_sell: sale.unit_sell,
+        list_price: sale.list_price,
+        discount: sale.discount,
+        profit: sale.profit,
+        note: sale.note,
+        sold_at: sale.sold_at,
+      });
+    });
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename=sales.xlsx');
+
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (err) {
+    console.error('Export error:', err);
+    res.status(500).json({ error: 'Failed to export sales' });
+  }
 });
 
 module.exports = router;

@@ -164,6 +164,12 @@ export default function Sales() {
 
       {error && <div className="error-banner">{error}</div>}
 
+      <div className="toolbar">
+        <button className="btn-secondary" onClick={() => api.exportSales({ limit: 1000 })}>
+          Export Sales
+        </button>
+      </div>
+
       {cart.length > 0 && (
         <div className="card sale-cart">
           <div className="sale-cart-header">

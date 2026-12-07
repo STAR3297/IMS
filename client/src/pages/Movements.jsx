@@ -45,6 +45,9 @@ export default function Movements() {
       {error && !modalOpen && <div className="error-banner">{error}</div>}
 
       <div className="toolbar">
+        <button className="btn-secondary" onClick={() => api.exportMovements({ limit: 1000 })}>
+          Export Excel
+        </button>
         <button className="btn-primary" onClick={() => { setError(''); setModalOpen(true); }}>
           + Record Movement
         </button>

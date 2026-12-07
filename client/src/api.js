@@ -1,4 +1,4 @@
-const API = '/api';
+const API = import.meta.env.VITE_API_URL || '/api';
 
 async function request(path, options = {}) {
   const res = await fetch(`${API}${path}`, {
@@ -20,6 +20,28 @@ async function request(path, options = {}) {
   return data;
 }
 
+async function downloadFile(path, params = {}) {
+  const query = new URLSearchParams(params).toString();
+  const url = `${API}${path}${query ? `?${query}` : ''}`;
+  
+  const res = await fetch(url);
+  
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || 'Download failed');
+  }
+  
+  const blob = await res.blob();
+  const downloadUrl = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = downloadUrl;
+  a.download = path.split('/').pop() + '.xlsx';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(downloadUrl);
+}
+
 export const api = {
   getDashboard: () => request('/dashboard'),
   getCategories: () => request('/categories'),
@@ -32,6 +54,7 @@ export const api = {
   receiveStock: (data) => request('/products/receive', { method: 'POST', body: JSON.stringify(data) }),
   updateProduct: (id, data) => request(`/products/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteProduct: (id) => request(`/products/${id}`, { method: 'DELETE' }),
+  exportProducts: (params = {}) => downloadFile('/products/export/excel', params),
   getSales: (params = {}) => {
     const query = new URLSearchParams(params).toString();
     return request(`/sales${query ? `?${query}` : ''}`);
@@ -39,4 +62,11 @@ export const api = {
   getTodaySales: () => request('/sales/today'),
   createSale: (data) => request('/sales', { method: 'POST', body: JSON.stringify(data) }),
   createCheckout: (data) => request('/sales/checkout', { method: 'POST', body: JSON.stringify(data) }),
+  exportSales: (params = {}) => downloadFile('/sales/export/excel', params),
+  getMovements: (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return request(`/movements${query ? `?${query}` : ''}`);
+  },
+  createMovement: (data) => request('/movements', { method: 'POST', body: JSON.stringify(data) }),
+  exportMovements: (params = {}) => downloadFile('/movements/export/excel', params),
 };

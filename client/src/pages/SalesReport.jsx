@@ -25,6 +25,24 @@ export default function SalesReport() {
     api.getSales(params).then(setData).catch((e) => setError(e.message));
   };
 
+  const getExportParams = () => {
+    const params = { limit: 1000 };
+    const today = new Date().toISOString().slice(0, 10);
+    if (filter === 'today') {
+      params.from = today;
+      params.to = today;
+    } else if (filter === 'week') {
+      const weekAgo = new Date();
+      weekAgo.setDate(weekAgo.getDate() - 7);
+      params.from = weekAgo.toISOString().slice(0, 10);
+    } else if (filter === 'month') {
+      const monthAgo = new Date();
+      monthAgo.setMonth(monthAgo.getMonth() - 1);
+      params.from = monthAgo.toISOString().slice(0, 10);
+    }
+    return params;
+  };
+
   useEffect(() => {
     load();
   }, [filter]);
@@ -51,6 +69,9 @@ export default function SalesReport() {
             {f === 'all' ? 'All Time' : f.charAt(0).toUpperCase() + f.slice(1)}
           </button>
         ))}
+        <button className="btn-primary" onClick={() => api.exportSales(getExportParams())}>
+          Export Excel
+        </button>
       </div>
 
       <div className="stats-grid">

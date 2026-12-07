@@ -178,6 +178,9 @@ export default function Inventory() {
           <input type="checkbox" checked={lowStockOnly} onChange={(e) => setLowStockOnly(e.target.checked)} />
           Low stock
         </label>
+        <button type="button" className="btn-secondary" onClick={() => api.exportProducts({ search, low_stock: lowStockOnly, size: filterSize, color: filterColor })}>
+          Export Excel
+        </button>
         <button type="button" className="btn-primary" onClick={openCreate}>+ Add Manually</button>
       </div>
 

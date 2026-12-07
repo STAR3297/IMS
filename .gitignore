@@ -5,3 +5,4 @@ server/inventory.db-shm
 client/dist/
 .env
 *.log
+.env.local

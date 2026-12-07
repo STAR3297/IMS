@@ -118,6 +118,9 @@ export default function Products() {
           />
           Low stock only
         </label>
+        <button className="btn-secondary" onClick={() => api.exportProducts({ search, low_stock: lowStockOnly })}>
+          Export Excel
+        </button>
         <button className="btn-primary" onClick={openCreate}>
           + Add Product
         </button>
